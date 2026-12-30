@@ -1,8 +1,172 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#151329"><title>Together Anywhere</title><style>*{box-sizing:border-box}body{margin:0;background:#151329;color:#fff;font:17px system-ui}main{max-width:650px;margin:auto;padding:24px}h1{line-height:1;margin-bottom:8px}h1 span{color:#39dce8}p{color:#c5c1dd}button{font:inherit;color:white;background:#39305f;border:1px solid #7161aa;border-radius:14px;padding:14px;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.45}button:focus-visible{outline:3px solid cyan}.games{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.games button{min-height:100px;font-weight:bold}.games b{display:block;font-size:32px;margin-bottom:8px}.board{display:grid;gap:5px;margin:16px 0}.board button{padding:0;aspect-ratio:1;font-size:clamp(16px,5vw,32px)}.four{background:#3454a4;padding:8px;border-radius:16px}.four button{border-radius:50%;background:#192749}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.panel{background:#24213d;padding:18px;border-radius:18px;margin:16px 0}input{width:100%;font:inherit;padding:12px;border-radius:10px}small{color:#a7f3d0}#status{font-weight:bold;color:#67e8f9}</style></head><body><main><header><small>THE AD-FREE ARCADE</small><h1>TOGETHER<br><span>ANYWHERE</span></h1><p>Two players. Any distance. Endless fun.</p></header><section id="home"><div class="panel">Local multiplayer • Pass & play<br><small>Online multiplayer is planned, not connected yet.</small></div><div class="games" id="games"></div></section><section id="play" hidden><button id="back">← Arcade</button><h2 id="title"></h2><p id="status" role="status"></p><div id="area"></div><div class="bar"><button id="restart">New match</button></div></section><p><small>No ads. No purchases. Version 0.1</small></p></main><script>
-const $=id=>document.getElementById(id), area=$('area'), status=$('status');let game, p, ended, b, scores, round;const names=['Four in a Row','Sea Battle','Word Battle','Trivia Duel','Dice Duel','Tic-Tac-Toe'], icons=['🔴','🚢','🔤','💡','🎲','❎'];function button(text,fn,parent=area){let e=document.createElement('button');e.textContent=text;e.onclick=fn;parent.append(e);return e}names.forEach((n,i)=>{let e=button(n,()=>start(i),$('games'));e.innerHTML='<b>'+icons[i]+'</b>'+n});$('back').onclick=()=>{$('play').hidden=true;$('home').hidden=false};$('restart').onclick=()=>start(game);function start(i){game=i;p=0;ended=false;scores=[0,0];round=0;$('home').hidden=true;$('play').hidden=false;$('title').textContent=names[i];area.replaceChildren();[()=>gridGame(6,7,4),sea,word,trivia,dice,()=>gridGame(3,3,3)][i]()}function turn(){status.textContent='Player '+(p+1)+'’s turn'}function finish(w){ended=true;status.textContent=w===-1?'Draw!':'Player '+(w+1)+' wins!'}function result(){finish(scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1)}function gridGame(rows,cols,k){b=Array(rows*cols).fill(-1);let grid=document.createElement('div');grid.className='board '+(k===4?'four':'');grid.style.gridTemplateColumns=`repeat(${cols},1fr)`;area.append(grid);let cells=b.map((_,i)=>button('',()=>{if(ended)return;let j=i;if(k===4){j=(rows-1)*cols+i%cols;while(j>=0&&b[j]!==-1)j-=cols}if(j<0||b[j]!==-1)return;b[j]=p;cells[j].textContent=k===4?['🔴','🟡'][p]:['X','O'][p];let y=Math.floor(j/cols),x=j%cols;for(let [dy,dx] of [[0,1],[1,0],[1,1],[1,-1]]){let count=1;for(let s of [-1,1]){let a=y+s*dy,z=x+s*dx;while(a>=0&&a<rows&&z>=0&&z<cols&&b[a*cols+z]===p){count++;a+=s*dy;z+=s*dx}}if(count>=k){finish(p);return}}if(b.every(v=>v!==-1)){finish(-1);return}p=1-p;turn()},grid));cells.forEach((e,i)=>e.setAttribute('aria-label','Cell '+(i+1)));turn()}
-function handoff(fn){area.replaceChildren();status.textContent='Pass the device to Player '+(p+1);button('Player '+(p+1)+' ready',fn)}
-function sea(){let fleets=[[],[]],shots=[new Set(),new Set()];function place(){area.replaceChildren();turn();status.textContent+=' — place 3 single-cell ships';let g=document.createElement('div');g.className='board';g.style.gridTemplateColumns='repeat(5,1fr)';area.append(g);for(let i=0;i<25;i++){let e=button('·',()=>{if(fleets[p].includes(i))return;fleets[p].push(i);e.textContent='🚢';if(fleets[p].length===3){if(p===0){p=1;handoff(place)}else{p=0;handoff(fire)}}},g)}}function fire(){area.replaceChildren();turn();let g=document.createElement('div');g.className='board';g.style.gridTemplateColumns='repeat(5,1fr)';area.append(g);for(let i=0;i<25;i++){let hit=fleets[1-p].includes(i),e=button(shots[p].has(i)?hit?'💥':'○':'·',()=>{if(ended||shots[p].has(i))return;shots[p].add(i);e.textContent=hit?'💥':'○';if(fleets[1-p].every(x=>shots[p].has(x))){finish(p);return}status.textContent=hit?'Hit!':'Miss!';g.querySelectorAll('button').forEach(x=>x.disabled=true);button('Pass turn',()=>{p=1-p;handoff(fire)})},g);e.disabled=shots[p].has(i)}}place()}
-function word(){let puzzles=[['T E A M S','teams steam meats mates tames team meat mate tame seat east eats teas same seam stem mast mats mess set met eat tea sea sat mat at am as me'],['S T O N E','stone tones notes onset tone note ones nose nest sent tens toes nets son ten ton not one toe set net no on so to'],['P L A N E','plane panel penal pale leap peal plea lane lean plan pane nap pan pen pal lap ape pea ale lea an al pa la']];function show(){area.replaceChildren();turn();let [letters,words]=puzzles[round];let h=document.createElement('h3');h.textContent=letters;area.append(h);let input=document.createElement('input');input.placeholder='Enter one word';area.append(input);let msg=document.createElement('p');area.append(msg);button('Submit word',()=>{let w=input.value.trim().toLowerCase();if(!words.split(' ').includes(w)){msg.textContent='Not in this round’s small word list. Try another.';return}scores[p]+=w.length;next()});button('Skip',next)}function next(){if(p===0){p=1;handoff(show)}else{p=0;round++;if(round===puzzles.length){area.textContent='Scores: '+scores.join(' – ');result()}else handoff(show)}}show()}
-function trivia(){let q=[['Largest planet?',['Earth','Jupiter','Mars'],1],['How many sides on a hexagon?',['Five','Six','Eight'],1],['Capital of Japan?',['Tokyo','Kyoto','Seoul'],0],['Which ocean is largest?',['Atlantic','Indian','Pacific'],2],['Which instrument has 88 keys traditionally?',['Piano','Violin','Trumpet'],0],['How many minutes in two hours?',['60','100','120'],2]];function show(){area.replaceChildren();turn();let [question,opts,correct]=q[round*2+p];let h=document.createElement('h3');h.textContent=question;area.append(h);opts.forEach((o,i)=>button(o,()=>{if(i===correct)scores[p]++;if(p===0){p=1;handoff(show)}else{p=0;round++;if(round===3){area.textContent='Scores: '+scores.join(' – ');result()}else handoff(show)}}))}show()}
-function dice(){function show(){area.replaceChildren();turn();let h=document.createElement('h3');h.textContent='Round '+(round+1)+' of 5 • Scores: '+scores.join(' – ');area.append(h);let vals=[],held=[],rolls=0;let row=document.createElement('div');row.className='bar';area.append(row);let roll=button('Roll dice',()=>{vals=Array.from({length:5},(_,i)=>held[i]?vals[i]:1+Math.floor(Math.random()*6));rolls++;render();roll.disabled=rolls===3;bank.disabled=false});let bank=button('Bank total',()=>{scores[p]+=vals.reduce((a,b)=>a+b,0);if(p===0){p=1;handoff(show)}else{p=0;round++;if(round===5){area.textContent='Scores: '+scores.join(' – ');result()}else handoff(show)}});bank.disabled=true;function render(){row.replaceChildren();vals.forEach((v,i)=>button((held[i]?'✓ ':'')+'⚀⚁⚂⚃⚄⚅'[v-1],()=>{held[i]=!held[i];render()},row));status.textContent='Player '+(p+1)+' • '+(3-rolls)+' rolls left'}}show()}
-</script></body></html>
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#151329">
+    <title>Together Anywhere</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #151329;
+            color: #fff;
+            font: 17px system-ui
+        }
+
+        main {
+            max-width: 650px;
+            margin: auto;
+            padding: 24px
+        }
+
+        h1 {
+            line-height: 1;
+            margin-bottom: 8px
+        }
+
+        h1 span {
+            color: #39dce8
+        }
+
+        p {
+            color: #c5c1dd
+        }
+
+        button {
+            font: inherit;
+            color: white;
+            background: #39305f;
+            border: 1px solid #7161aa;
+            border-radius: 14px;
+            padding: 14px;
+            cursor: pointer;
+            touch-action: manipulation
+        }
+
+        button:disabled {
+            opacity: .45
+        }
+
+        button:focus-visible {
+            outline: 3px solid cyan
+        }
+
+        .games {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px
+        }
+
+        .games button {
+            min-height: 100px;
+            font-weight: bold
+        }
+
+        .games b {
+            display: block;
+            font-size: 32px;
+            margin-bottom: 8px
+        }
+
+        .board {
+            display: grid;
+            gap: 5px;
+            margin: 16px 0
+        }
+
+        .board button {
+            padding: 0;
+            aspect-ratio: 1;
+            font-size: clamp(16px, 5vw, 32px)
+        }
+
+        .four {
+            background: #3454a4;
+            padding: 8px;
+            border-radius: 16px
+        }
+
+        .four button {
+            border-radius: 50%;
+            background: #192749
+        }
+
+        .bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 12px 0
+        }
+
+        .panel {
+            background: #24213d;
+            padding: 18px;
+            border-radius: 18px;
+            margin: 16px 0
+        }
+
+        input {
+            width: 100%;
+            font: inherit;
+            padding: 12px;
+            border-radius: 10px
+        }
+
+        small {
+            color: #a7f3d0
+        }
+
+        #status {
+            font-weight: bold;
+            color: #67e8f9
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <header><small>THE AD-FREE ARCADE</small>
+            <h1>TOGETHER<br><span>ANYWHERE</span></h1>
+            <p>Two players. Any distance. Endless fun.</p>
+        </header>
+        <section id="home">
+            <div class="panel">Local multiplayer • Pass & play<br><small>Choose a local game below or play
+                    online.</small></div>
+            <div class="bar"><button id="online-open">🌐 Play Anywhere</button></div>
+            <div class="games" id="games"></div>
+        </section>
+        <section id="online" hidden><button id="online-back">← Arcade</button>
+            <h2>Play Anywhere</h2>
+            <div id="lobby">
+                <div class="bar"><button id="create-four">Create Four in a Row</button><button id="create-ttt">Create
+                        Tic-Tac-Toe</button></div><input id="room-code" placeholder="Invitation code"
+                    autocapitalize="characters" maxlength="24"><button id="join-room">Join room</button>
+            </div>
+            <p id="online-status" role="status"></p>
+            <div id="online-board"></div><button id="online-rematch" hidden>New round (host)</button>
+        </section>
+        <section id="play" hidden><button id="back">← Arcade</button>
+            <h2 id="title"></h2>
+            <p id="status" role="status"></p>
+            <div id="area"></div>
+            <div class="bar"><button id="restart">New match</button></div>
+        </section>
+        <p><small>No ads. No purchases. Version 0.2 beta</small></p>
+    </main>
+    <script>
+        const $ = id => document.getElementById(id), area = $('area'), status = $('status'); let game, p, ended, b, scores, round; const names = ['Four in a Row', 'Sea Battle', 'Word Battle', 'Trivia Duel', 'Dice Duel', 'Tic-Tac-Toe'], icons = ['🔴', '🚢', '🔤', '💡', '🎲', '❎']; function button(text, fn, parent = area) { let e = document.createElement('button'); e.textContent = text; e.onclick = fn; parent.append(e); return e } names.forEach((n, i) => { let e = button(n, () => start(i), $('games')); e.innerHTML = '<b>' + icons[i] + '</b>' + n }); $('back').onclick = () => { $('play').hidden = true; $('home').hidden = false }; $('restart').onclick = () => start(game); function start(i) { game = i; p = 0; ended = false; scores = [0, 0]; round = 0; $('home').hidden = true; $('play').hidden = false; $('title').textContent = names[i]; area.replaceChildren();[() => gridGame(6, 7, 4), sea, word, trivia, dice, () => gridGame(3, 3, 3)][i]() } function turn() { status.textContent = 'Player ' + (p + 1) + '’s turn' } function finish(w) { ended = true; status.textContent = w === -1 ? 'Draw!' : 'Player ' + (w + 1) + ' wins!' } function result() { finish(scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 0 : 1) } function gridGame(rows, cols, k) { b = Array(rows * cols).fill(-1); let grid = document.createElement('div'); grid.className = 'board ' + (k === 4 ? 'four' : ''); grid.style.gridTemplateColumns = `repeat(${cols},1fr)`; area.append(grid); let cells = b.map((_, i) => button('', () => { if (ended) return; let j = i; if (k === 4) { j = (rows - 1) * cols + i % cols; while (j >= 0 && b[j] !== -1) j -= cols } if (j < 0 || b[j] !== -1) return; b[j] = p; cells[j].textContent = k === 4 ? ['🔴', '🟡'][p] : ['X', 'O'][p]; let y = Math.floor(j / cols), x = j % cols; for (let [dy, dx] of [[0, 1], [1, 0], [1, 1], [1, -1]]) { let count = 1; for (let s of [-1, 1]) { let a = y + s * dy, z = x + s * dx; while (a >= 0 && a < rows && z >= 0 && z < cols && b[a * cols + z] === p) { count++; a += s * dy; z += s * dx } } if (count >= k) { finish(p); return } } if (b.every(v => v !== -1)) { finish(-1); return } p = 1 - p; turn() }, grid)); cells.forEach((e, i) => e.setAttribute('aria-label', 'Cell ' + (i + 1))); turn() }
+        function handoff(fn) { area.replaceChildren(); status.textContent = 'Pass the device to Player ' + (p + 1); button('Player ' + (p + 1) + ' ready', fn) }
+        function sea() { let fleets = [[], []], shots = [new Set(), new Set()]; function place() { area.replaceChildren(); turn(); status.textContent += ' — place 3 single-cell ships'; let g = document.createElement('div'); g.className = 'board'; g.style.gridTemplateColumns = 'repeat(5,1fr)'; area.append(g); for (let i = 0; i < 25; i++) { let e = button('·', () => { if (fleets[p].includes(i)) return; fleets[p].push(i); e.textContent = '🚢'; if (fleets[p].length === 3) { if (p === 0) { p = 1; handoff(place) } else { p = 0; handoff(fire) } } }, g) } } function fire() { area.replaceChildren(); turn(); let g = document.createElement('div'); g.className = 'board'; g.style.gridTemplateColumns = 'repeat(5,1fr)'; area.append(g); for (let i = 0; i < 25; i++) { let hit = fleets[1 - p].includes(i), e = button(shots[p].has(i) ? hit ? '💥' : '○' : '·', () => { if (ended || shots[p].has(i)) return; shots[p].add(i); e.textContent = hit ? '💥' : '○'; if (fleets[1 - p].every(x => shots[p].has(x))) { finish(p); return } status.textContent = hit ? 'Hit!' : 'Miss!'; g.querySelectorAll('button').forEach(x => x.disabled = true); button('Pass turn', () => { p = 1 - p; handoff(fire) }) }, g); e.disabled = shots[p].has(i) } } place() }
+        function word() { let puzzles = [['T E A M S', 'teams steam meats mates tames team meat mate tame seat east eats teas same seam stem mast mats mess set met eat tea sea sat mat at am as me'], ['S T O N E', 'stone tones notes onset tone note ones nose nest sent tens toes nets son ten ton not one toe set net no on so to'], ['P L A N E', 'plane panel penal pale leap peal plea lane lean plan pane nap pan pen pal lap ape pea ale lea an al pa la']]; function show() { area.replaceChildren(); turn(); let [letters, words] = puzzles[round]; let h = document.createElement('h3'); h.textContent = letters; area.append(h); let input = document.createElement('input'); input.placeholder = 'Enter one word'; area.append(input); let msg = document.createElement('p'); area.append(msg); button('Submit word', () => { let w = input.value.trim().toLowerCase(); if (!words.split(' ').includes(w)) { msg.textContent = 'Not in this round’s small word list. Try another.'; return } scores[p] += w.length; next() }); button('Skip', next) } function next() { if (p === 0) { p = 1; handoff(show) } else { p = 0; round++; if (round === puzzles.length) { area.textContent = 'Scores: ' + scores.join(' – '); result() } else handoff(show) } } show() }
+        function trivia() { let q = [['Largest planet?', ['Earth', 'Jupiter', 'Mars'], 1], ['How many sides on a hexagon?', ['Five', 'Six', 'Eight'], 1], ['Capital of Japan?', ['Tokyo', 'Kyoto', 'Seoul'], 0], ['Which ocean is largest?', ['Atlantic', 'Indian', 'Pacific'], 2], ['Which instrument has 88 keys traditionally?', ['Piano', 'Violin', 'Trumpet'], 0], ['How many minutes in two hours?', ['60', '100', '120'], 2]]; function show() { area.replaceChildren(); turn(); let [question, opts, correct] = q[round * 2 + p]; let h = document.createElement('h3'); h.textContent = question; area.append(h); opts.forEach((o, i) => button(o, () => { if (i === correct) scores[p]++; if (p === 0) { p = 1; handoff(show) } else { p = 0; round++; if (round === 3) { area.textContent = 'Scores: ' + scores.join(' – '); result() } else handoff(show) } })) } show() }
+        function dice() { function show() { area.replaceChildren(); turn(); let h = document.createElement('h3'); h.textContent = 'Round ' + (round + 1) + ' of 5 • Scores: ' + scores.join(' – '); area.append(h); let vals = [], held = [], rolls = 0; let row = document.createElement('div'); row.className = 'bar'; area.append(row); let roll = button('Roll dice', () => { vals = Array.from({ length: 5 }, (_, i) => held[i] ? vals[i] : 1 + Math.floor(Math.random() * 6)); rolls++; render(); roll.disabled = rolls === 3; bank.disabled = false }); let bank = button('Bank total', () => { scores[p] += vals.reduce((a, b) => a + b, 0); if (p === 0) { p = 1; handoff(show) } else { p = 0; round++; if (round === 5) { area.textContent = 'Scores: ' + scores.join(' – '); result() } else handoff(show) } }); bank.disabled = true; function render() { row.replaceChildren(); vals.forEach((v, i) => button((held[i] ? '✓ ' : '') + '⚀⚁⚂⚃⚄⚅'[v - 1], () => { held[i] = !held[i]; render() }, row)); status.textContent = 'Player ' + (p + 1) + ' • ' + (3 - rolls) + ' rolls left' } } show() }
+    </script>
+    <script type="module" src="online.js"></script>
+</body>
+
+</html>
